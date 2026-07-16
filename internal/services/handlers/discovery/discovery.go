@@ -1,4 +1,4 @@
-package healthz
+package discovery
 
 import (
 	"net/http"
@@ -8,7 +8,7 @@ import (
 	contracts_config "github.com/fluffy-bunny/oidc-orchestrator/internal/contracts/config"
 	contracts_downstream "github.com/fluffy-bunny/oidc-orchestrator/internal/contracts/downstream"
 	wellknown "github.com/fluffy-bunny/oidc-orchestrator/internal/wellknown"
-	echo "github.com/labstack/echo/v4"
+	echo "github.com/labstack/echo/v5"
 )
 
 type (
@@ -19,14 +19,13 @@ type (
 	}
 )
 
-func init() {
-	var _ contracts_handler.IHandler = (*service)(nil)
-}
+var stemService = (*service)(nil)
+var _ contracts_handler.IHandler = stemService
 
 // AddScopedIHandler registers the *service as a singleton.
 func AddScopedIHandler(builder di.ContainerBuilder) {
 	contracts_handler.AddScopedIHandleWithMetadata[*service](builder,
-		ctor,
+		stemService.Ctor,
 		[]contracts_handler.HTTPVERB{
 			contracts_handler.GET,
 		},
@@ -34,7 +33,7 @@ func AddScopedIHandler(builder di.ContainerBuilder) {
 	)
 
 }
-func ctor(config *contracts_config.Config, downstreamService contracts_downstream.IDownstreamOIDCService) (*service, error) {
+func (s *service) Ctor(config *contracts_config.Config, downstreamService contracts_downstream.IDownstreamOIDCService) (*service, error) {
 	discoveryDocument, err := downstreamService.GetDiscoveryDocument()
 	if err != nil {
 		return nil, err
@@ -57,7 +56,7 @@ func (s *service) GetMiddleware() []echo.MiddlewareFunc {
 // @Produce json
 // @Success 200 {object} contracts_downstream.DiscoveryDocument
 // @Router /.well-known/openid-configuration [get]
-func (s *service) Do(c echo.Context) error {
+func (s *service) Do(c *echo.Context) error {
 	baseUrl := "http://" + c.Request().Host
 
 	s.discoveryDocument.JwksURI = baseUrl + wellknown.JWKSPath

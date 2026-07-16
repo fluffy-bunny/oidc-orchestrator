@@ -1,4 +1,4 @@
-package healthz
+package jwks
 
 import (
 	"net/http"
@@ -9,7 +9,7 @@ import (
 	contracts_config "github.com/fluffy-bunny/oidc-orchestrator/internal/contracts/config"
 	contracts_downstream "github.com/fluffy-bunny/oidc-orchestrator/internal/contracts/downstream"
 	wellknown "github.com/fluffy-bunny/oidc-orchestrator/internal/wellknown"
-	echo "github.com/labstack/echo/v4"
+	echo "github.com/labstack/echo/v5"
 )
 
 type (
@@ -19,11 +19,14 @@ type (
 	}
 )
 
+var stemService = (*service)(nil)
+var _ contracts_handler.IHandler = stemService
+
 var signingKey *mocks_oauth2.SigningKey
 var jwksKeys *mocks_oauth2.JWKSKeys
 
 func init() {
-	var _ contracts_handler.IHandler = (*service)(nil)
+
 	signingKey, _ = mocks_oauth2.LoadSigningKey()
 	jwksKeys = &mocks_oauth2.JWKSKeys{
 		Keys: []mocks_oauth2.PublicJwk{
@@ -35,7 +38,7 @@ func init() {
 // AddScopedIHandler registers the *service as a singleton.
 func AddScopedIHandler(builder di.ContainerBuilder) {
 	contracts_handler.AddScopedIHandleWithMetadata[*service](builder,
-		ctor,
+		stemService.Ctor,
 		[]contracts_handler.HTTPVERB{
 			contracts_handler.GET,
 		},
@@ -43,7 +46,7 @@ func AddScopedIHandler(builder di.ContainerBuilder) {
 	)
 
 }
-func ctor(config *contracts_config.Config, downstreamService contracts_downstream.IDownstreamOIDCService) (*service, error) {
+func (s *service) Ctor(config *contracts_config.Config, downstreamService contracts_downstream.IDownstreamOIDCService) (*service, error) {
 	return &service{
 		config:            config,
 		downstreamService: downstreamService,
@@ -61,6 +64,6 @@ func (s *service) GetMiddleware() []echo.MiddlewareFunc {
 // @Produce json
 // @Success 200 {object} interface{}
 // @Router /.well-known/jwks [get]
-func (s *service) Do(c echo.Context) error {
+func (s *service) Do(c *echo.Context) error {
 	return c.JSON(http.StatusOK, jwksKeys)
 }

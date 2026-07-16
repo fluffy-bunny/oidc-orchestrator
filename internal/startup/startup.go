@@ -15,7 +15,7 @@ import (
 	services_handlers_token "github.com/fluffy-bunny/oidc-orchestrator/internal/services/handlers/token"
 	services_handlers_userinfo "github.com/fluffy-bunny/oidc-orchestrator/internal/services/handlers/userinfo"
 	services_probe_database "github.com/fluffy-bunny/oidc-orchestrator/internal/services/probes/database"
-	echo "github.com/labstack/echo/v4"
+	echo "github.com/labstack/echo/v5"
 	log "github.com/rs/zerolog/log"
 )
 

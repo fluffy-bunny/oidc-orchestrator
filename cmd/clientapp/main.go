@@ -10,12 +10,12 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
 
 	oidc "github.com/coreos/go-oidc/v3/oidc"
-	req "github.com/imroc/req/v3"
 	zerolog "github.com/rs/zerolog"
 	"golang.org/x/net/context"
 	oauth2 "golang.org/x/oauth2"
@@ -138,18 +138,27 @@ func main() {
 
 		//oauth2Token.AccessToken = "*REDACTED*"
 
-		reqClient := req.C()
-		resp2, err := reqClient.R().
-			SetBasicAuth(clientID, clientSecret).
-			SetFormData(map[string]string{
-				"grant_type":    "refresh_token",
-				"refresh_token": oauth2Token.RefreshToken,
-			}).Post(tokenUrl)
+		refreshForm := url.Values{
+			"grant_type":    {"refresh_token"},
+			"refresh_token": {oauth2Token.RefreshToken},
+		}
+		refreshReq, err := http.NewRequest(http.MethodPost, tokenUrl, strings.NewReader(refreshForm.Encode()))
+		if err != nil {
+			log.Fatal().Err(err).Msg("creating refresh request")
+		}
+		refreshReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		refreshReq.SetBasicAuth(clientID, clientSecret)
+		refreshResp, err := http.DefaultClient.Do(refreshReq)
 		if err != nil {
 			log.Fatal().Err(err).Msg("")
 		}
+		defer refreshResp.Body.Close()
+		refreshBody, err := io.ReadAll(refreshResp.Body)
+		if err != nil {
+			log.Fatal().Err(err).Msg("reading refresh response")
+		}
 		generic := make(map[string]interface{})
-		err = json.Unmarshal(resp2.Bytes(), &generic)
+		err = json.Unmarshal(refreshBody, &generic)
 		log.Info().Interface("generic", generic).Msg("")
 
 		resp := struct {

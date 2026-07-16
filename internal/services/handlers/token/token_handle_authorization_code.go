@@ -7,12 +7,12 @@ import (
 
 	mocks_oauth2 "github.com/fluffy-bunny/fluffycore/mocks/oauth2"
 	fluffycore_utils "github.com/fluffy-bunny/fluffycore/utils"
-	echo "github.com/labstack/echo/v4"
+	echo "github.com/labstack/echo/v5"
 	jwxt "github.com/lestrrat-go/jwx/v2/jwt"
 	zerolog "github.com/rs/zerolog"
 )
 
-func (s *service) handleAuthorizationCodeRequest(c echo.Context) error {
+func (s *service) handleAuthorizationCodeRequest(c *echo.Context) error {
 	log := zerolog.Ctx(c.Request().Context()).With().Logger()
 	ctx := c.Request().Context()
 	r := c.Request()
